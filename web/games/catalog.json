@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "games": [
+    {
+      "id": "gta5",
+      "name": "Grand Theft Auto V",
+      "shortName": "GTA V",
+      "mapName": "Los Santos y Blaine County",
+      "year": 2013,
+      "accent": "#7bd389",
+      "path": "games/gta5/game.json",
+      "cover": "games/gta5/map.svg",
+      "total": 319,
+      "bytes": 712574
+    },
+    {
+      "id": "gta4",
+      "name": "Grand Theft Auto IV",
+      "shortName": "GTA IV",
+      "mapName": "Liberty City",
+      "year": 2008,
+      "accent": "#f4a261",
+      "path": "games/gta4/game.json",
+      "cover": "games/gta4/map.svg",
+      "total": 862,
+      "bytes": 4977523
+    },
+    {
+      "id": "gta6",
+      "name": "Grand Theft Auto VI",
+      "shortName": "GTA VI",
+      "mapName": "Leonida",
+      "year": 2026,
+      "accent": "#ff4fa3",
+      "path": "games/gta6/game.json",
+      "cover": "games/gta6/map.svg",
+      "total": 3233,
+      "bytes": 2352206
+    },
+    {
+      "id": "kcd1",
+      "name": "Kingdom Come: Deliverance",
+      "shortName": "KCD",
+      "mapName": "Región de Sasau",
+      "year": 2018,
+      "accent": "#d4a373",
+      "path": "games/kcd1/game.json",
+      "cover": "games/kcd1/map.svg",
+      "total": 1067,
+      "bytes": 1644484
+    },
+    {
+      "id": "kcd2-trosky",
+      "name": "Kingdom Come: Deliverance II",
+      "shortName": "KCD II",
+      "mapName": "Región de Trosky",
+      "year": 2025,
+      "accent": "#e76f51",
+      "path": "games/kcd2-trosky/game.json",
+      "cover": "games/kcd2-trosky/map.svg",
+      "total": 476,
+      "bytes": 62577
+    },
+    {
+      "id": "kcd2-kuttenberg",
+      "name": "Kingdom Come: Deliverance II",
+      "shortName": "KCD II",
+      "mapName": "Región de Kuttenberg",
+      "year": 2025,
+      "accent": "#c1121f",
+      "path": "games/kcd2-kuttenberg/game.json",
+      "cover": "games/kcd2-kuttenberg/map.svg",
+      "total": 631,
+      "bytes": 76413
+    },
+    {
+      "id": "witcher3",
+      "name": "The Witcher 3: Wild Hunt",
+      "shortName": "Witcher 3",
+      "mapName": "Velen y Novigrad",
+      "year": 2015,
+      "accent": "#c1121f",
+      "path": "games/witcher3/game.json",
+      "cover": "games/witcher3/map.svg",
+      "total": 469,
+      "bytes": 1075303
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>GameMaps — Mapas interactivos gratis</title>
+  <meta name="description" content="Mapas interactivos de videojuegos con progreso guardado gratis. GTA VI, GTA V, GTA IV, Kingdom Come: Deliverance I y II." />
+  <meta name="theme-color" content="#11151c" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="#/" class="brand"><img src="icons/icon.svg" alt="" width="28" height="28" /> GameMaps</a>
+    <span id="game-title" class="game-title"></span>
+    <div class="spacer"></div>
+    <span id="sync-status" class="sync-status" title="Estado de guardado"></span>
+    <button id="account-btn" class="btn">Iniciar sesión</button>
+  </header>
+
+  <!-- Inicio: catálogo de juegos -->
+  <main id="home" class="home" hidden>
+    <section class="hero">
+      <h1>Mis mapas</h1>
+      <p>Elige una partida y marca lo que encuentres. Las descargas se comparten entre partidas en este dispositivo.</p>
+      <div class="library">
+        <label>Partida <select id="slot"></select></label>
+        <button class="btn" id="new-slot">＋ Nueva partida</button>
+        <label><input type="checkbox" id="saved-only"> Solo descargados</label>
+      </div>
+    </section>
+    <section id="catalog" class="catalog"></section>
+    <footer class="legal">
+      Proyecto de fans sin afiliación con Rockstar Games, Take-Two ni Warhorse Studios.
+      Todas las marcas pertenecen a sus respectivos dueños.
+    </footer>
+  </main>
+
+  <!-- Vista de mapa -->
+  <main id="mapview" class="mapview" hidden>
+    <aside id="sidebar" class="sidebar">
+      <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Mostrar u ocultar panel">☰</button>
+      <div class="sidebar-inner">
+        <div id="sample-banner" class="banner" hidden>
+          Mapa y marcadores <b>de ejemplo</b>. Sustitúyelos por los tuyos con el modo editor.
+        </div>
+        <div id="image-banner" class="banner" hidden>
+          <b>Ubicaciones reales</b> importadas de la wiki. Falta la imagen del mapa: cárgala en
+          «Modo editor → Usar mi propia imagen de mapa».
+        </div>
+        <div id="draft-banner" class="banner warn" hidden>
+          Usando tu <b>borrador local</b> del editor. <button id="draft-discard" class="link">Descartar</button>
+        </div>
+
+        <div class="progress-block">
+          <div class="progress-label"><span>Progreso</span><span id="progress-text">0 / 0</span></div>
+          <div class="progress"><div id="progress-bar"></div></div>
+        </div>
+
+        <input id="search" type="search" placeholder="Buscar marcador…" autocomplete="off" />
+        <div id="search-results" class="search-results"></div>
+
+        <div class="row">
+          <label class="check"><input id="hide-found" type="checkbox" /> Ocultar encontrados</label>
+        </div>
+        <div class="row small">
+          <button id="cats-all" class="link">Mostrar todo</button> ·
+          <button id="cats-none" class="link">Ocultar todo</button>
+        </div>
+        <ul id="categories" class="categories"></ul>
+
+        <button id="suggest-btn" class="btn block">➕ Sugerir un marcador</button>
+        <form id="suggest-form" class="marker-form" hidden>
+          <label>¿Qué es? <input name="title" required maxlength="120" /></label>
+          <label>Categoría <select name="cat"></select></label>
+          <label>Detalles (opcional) <textarea name="desc" rows="2" maxlength="500"></textarea></label>
+          <input type="hidden" name="x" /><input type="hidden" name="y" />
+          <div class="row"><button class="btn primary" type="submit">Enviar sugerencia</button>
+            <button class="btn" type="button" id="suggest-cancel">Cancelar</button></div>
+        </form>
+
+        <details class="tools">
+          <summary>Herramientas</summary>
+          <button id="offline-btn" class="btn block">⬇ Descargar mapa para usar sin conexión</button>
+          <button id="export-progress" class="btn block">Exportar mi progreso (.json)</button>
+          <label class="btn block file">Importar progreso<input id="import-progress" type="file" accept=".json,application/json" hidden /></label>
+          <button id="reset-progress" class="btn block danger">Reiniciar progreso de este juego</button>
+        </details>
+
+        <details id="editor-panel" class="tools">
+          <summary>Modo editor (crear marcadores)</summary>
+          <label class="check"><input id="editor-toggle" type="checkbox" /> Activar editor</label>
+          <p class="hint">Con el editor activo: haz clic en el mapa para añadir un marcador, arrastra para moverlo
+            y usa el globo del marcador para editarlo o borrarlo. Los cambios se guardan como borrador local.</p>
+          <form id="marker-form" class="marker-form" hidden>
+            <input type="hidden" name="id" />
+            <label>Título <input name="title" required /></label>
+            <label>Categoría <select name="cat"></select></label>
+            <label>Descripción <textarea name="desc" rows="3"></textarea></label>
+            <div class="xy">x <input name="x" type="number" /> y <input name="y" type="number" /></div>
+            <div class="row"><button class="btn primary" type="submit">Guardar</button>
+              <button class="btn" type="button" id="marker-cancel">Cancelar</button></div>
+          </form>
+          <details class="sub">
+            <summary>Categorías</summary>
+            <form id="cat-form" class="marker-form">
+              <label>ID <input name="id" placeholder="tesoros" required pattern="[a-z0-9_-]+" /></label>
+              <label>Nombre <input name="name" required /></label>
+              <div class="xy">Icono <input name="icon" maxlength="4" value="📍" /> Color <input name="color" type="color" value="#4cc9f0" /></div>
+              <button class="btn" type="submit">Añadir / actualizar categoría</button>
+            </form>
+          </details>
+          <label class="btn block file">Usar mi propia imagen de mapa<input id="map-image" type="file" accept="image/*" hidden /></label>
+          <p class="hint">La imagen solo se usa en este navegador. Para publicarla, copia el archivo a
+            <code>web/games/&lt;juego&gt;/</code> (o córtala en teselas con <code>tools/teselas.mjs</code>).</p>
+          <p class="hint">Si los marcadores no cuadran con tu imagen, calibra: eliges 2 marcadores alejados
+            y haces clic en su posición real.</p>
+          <div class="row"><button id="calib-start" class="btn">🎯 Calibrar con 2 puntos</button>
+            <button id="calib-reset" class="link">Restablecer</button></div>
+          <button id="export-game" class="btn block primary">Exportar game.json</button>
+        </details>
+        <details id="credits" class="tools" hidden></details>
+      </div>
+    </aside>
+    <div id="map" class="map"></div>
+  </main>
+
+  <!-- Diálogo de cuenta -->
+  <dialog id="auth-dialog" class="dialog">
+    <form method="dialog" class="dialog-close"><button aria-label="Cerrar">✕</button></form>
+    <div id="auth-signed-out">
+      <h2>Tu cuenta gratuita</h2>
+      <p class="hint">Crea una cuenta para sincronizar tu progreso entre dispositivos. Sin cuenta, tu progreso
+        se guarda igualmente en este navegador.</p>
+      <form id="auth-form" class="marker-form">
+        <label>Correo <input name="email" type="email" required autocomplete="email" /></label>
+        <label>Contraseña <input name="password" type="password" minlength="6" required autocomplete="current-password" /></label>
+        <div class="row">
+          <button class="btn primary" type="submit" value="login">Entrar</button>
+          <button class="btn" type="submit" value="signup">Crear cuenta</button>
+        </div>
+      </form>
+      <p id="auth-msg" class="hint"></p>
+    </div>
+    <div id="auth-signed-in" hidden>
+      <h2>Conectado</h2>
+      <p>Sesión iniciada como <b id="auth-email"></b>. Tu progreso se sincroniza automáticamente.</p>
+      <button id="logout-btn" class="btn">Cerrar sesión</button>
+    </div>
+    <div id="auth-disabled" hidden>
+      <h2>Cuentas no configuradas</h2>
+      <p class="hint">Este sitio aún no tiene un servidor de cuentas. Tu progreso se guarda en este navegador
+        y puedes exportarlo/importarlo desde «Herramientas». El administrador puede activar cuentas gratuitas
+        siguiendo la guía del README (Supabase, plan gratuito).</p>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="vendor/supabase/supabase.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/cloud.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

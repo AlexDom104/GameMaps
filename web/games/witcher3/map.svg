@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2048 2048" width="2048" height="2048">
+<defs><pattern id="g" width="128" height="128" patternUnits="userSpaceOnUse"><path d="M128 0H0V128" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="2"/></pattern></defs>
+<rect width="2048" height="2048" fill="#14202b"/><rect width="2048" height="2048" fill="url(#g)"/>
+<rect x="0" y="0" width="2048" height="2048" fill="none" stroke="#4cc9f0" stroke-opacity=".4" stroke-width="12"/>
+<text x="1024" y="1024" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="48" fill="#fff" fill-opacity=".35">Velen y Novigrad: ubicaciones reales, falta la imagen del mapa</text>
+</svg>

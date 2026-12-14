@@ -1,0 +1,14 @@
+{
+  "name": "GameMaps — Mapas interactivos",
+  "short_name": "GameMaps",
+  "description": "Mapas interactivos de videojuegos con progreso guardado gratis.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#11151c",
+  "theme_color": "#11151c",
+  "lang": "es",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
