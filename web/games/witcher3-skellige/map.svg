@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 7424 7424" width="7424" height="7424">
+<defs><pattern id="g" width="464" height="464" patternUnits="userSpaceOnUse"><path d="M464 0H0V464" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="3.8666666666666667"/></pattern></defs>
+<rect width="7424" height="7424" fill="#14202b"/><rect width="7424" height="7424" fill="url(#g)"/>
+<rect width="7424" height="7424" fill="none" stroke="#4cc9f0" stroke-opacity=".4" stroke-width="41.25"/>
+<text x="3712" y="3712" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="165" fill="#fff" fill-opacity=".35">Islas Skellige: ubicaciones reales, falta la imagen del mapa</text>
+</svg>

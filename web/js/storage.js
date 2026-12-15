@@ -83,4 +83,31 @@
     set(gameId, game) { localStorage.setItem(`${prefix}draft:${gameId}`, JSON.stringify(game)); },
     clear(gameId) { localStorage.removeItem(`${prefix}draft:${gameId}`); },
   };
+
+  // Respaldo automático en progreso.json cuando se usa GameMaps.exe portable
+  if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
+    let timer = null;
+    const dumpAll = () => {
+      const progress = {};
+      for (const id of Progress.allGames()) progress[id] = Progress.get(id);
+      return { app: "gamemaps", version: 1, progress };
+    };
+    fetch("/api/local-progress").then((r) => (r.ok ? r.json() : null)).then((data) => {
+      if (!data || data.app !== "gamemaps" || !data.progress) return;
+      for (const [id, p] of Object.entries(data.progress)) {
+        write(id, merge(read(id), p), "local-file");
+      }
+    }).catch(() => {});
+    Progress.onChange((_, __, source) => {
+      if (source === "local-file") return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        fetch("/api/local-progress", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(dumpAll()),
+        }).catch(() => {});
+      }, 350);
+    });
+  }
 })();

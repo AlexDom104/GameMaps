@@ -1,7 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8192 8192" width="8192" height="8192">
-<defs><pattern id="g" width="512" height="512" patternUnits="userSpaceOnUse"><path d="M512 0H0V512" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="4.266666666666667"/></pattern></defs>
-<rect width="8192" height="8192" fill="#14202b"/><rect width="8192" height="8192" fill="url(#g)"/>
-<rect x="0" y="0" width="8192" height="8192" fill="none" stroke="#4cc9f0" stroke-opacity=".4" stroke-width="45.5"/>
-<text x="4096" y="4096" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="182" fill="#fff" fill-opacity=".35">Los Santos y Blaine County: ubicaciones reales, falta la imagen del mapa</text>
-<text x="4096" y="4369" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="109.2" fill="#fff" fill-opacity=".3">Modo editor → «Usar mi propia imagen de mapa» y «Calibrar»</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 11008 11008" width="11008" height="11008">
+<defs><pattern id="g" width="688" height="688" patternUnits="userSpaceOnUse"><path d="M688 0H0V688" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="5.733333333333333"/></pattern></defs>
+<rect width="11008" height="11008" fill="#14202b"/><rect width="11008" height="11008" fill="url(#g)"/>
+<rect width="11008" height="11008" fill="none" stroke="#4cc9f0" stroke-opacity=".4" stroke-width="61.25"/>
+<text x="5504" y="5504" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="245" fill="#fff" fill-opacity=".35">Los Santos y Blaine County: ubicaciones reales, falta la imagen del mapa</text>
 </svg>

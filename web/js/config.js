@@ -7,3 +7,6 @@ window.GAMEMAPS_CONFIG = {
   supabaseUrl: "",
   supabaseAnonKey: "",
 };
+
+// URL pública del ZIP cuando esté publicado.
+window.GAMEMAPS_CONFIG.portableUrl = "";

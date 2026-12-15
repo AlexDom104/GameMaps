@@ -23,8 +23,26 @@
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
+  let offlineLoad = null;
+  function ensureOfflineData() {
+    if (window.OFFLINE_DATA) return Promise.resolve();
+    if (!offlineLoad) {
+      offlineLoad = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "games/offline-data.js";
+        s.onload = resolve;
+        s.onerror = () => reject(new Error("No se pudo cargar games/offline-data.js"));
+        document.head.appendChild(s);
+      });
+    }
+    return offlineLoad;
+  }
   async function getJSON(url) {
-    const r = await fetch(url);
+    if (location.protocol === "file:") {
+      await ensureOfflineData();
+      if (window.OFFLINE_DATA && window.OFFLINE_DATA[url]) return structuredClone(window.OFFLINE_DATA[url]);
+    }
+    const r = await fetch(url, { cache: "no-cache" }); // revalida: las correcciones de datos llegan al momento
     if (!r.ok) throw new Error(`${r.status} ${url}`);
     return r.json();
   }
@@ -64,27 +82,92 @@
     try { Slots.create(name); } catch (err) { toast(err.message); }
   };
   $("#account-btn").hidden = !Cloud.enabled;
+  let activeGroup = "Todos";
   $("#saved-only").onchange = showHome;
+  $("#home-search").oninput = showHome;
+  $("#home-tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-group]");
+    if (!b) return;
+    activeGroup = b.dataset.group;
+    showHome();
+  });
   const bundled = location.protocol === "app:";
+  $("#saved-only").parentElement.hidden = bundled;
+  const portable = window.GAMEMAPS_CONFIG?.portableUrl;
+  if (!bundled && portable?.startsWith("https://")) {
+    $("#portable").href = portable;
+    $("#portable").hidden = false;
+  }
+  const favorites = new Set(JSON.parse(localStorage.getItem("gm-favorites") || "[]"));
+  $("#favorites").onchange = showHome;
+  const normalize = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  let renderId = 0;
   $("#offline-btn").hidden = bundled;
+  function cardHtml(g, offline) {
+    const pack = PACKAGES.find(p=>p.id===g.id);
+    if(pack) g.bytes=pack.bytes;
+    const found = Progress.count(g.id);
+    return `<article class="card" style="--accent:${g.accent}"><a href="#/g/${g.id}">
+      <div class="card-top"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${esc(g.symbol || 'M12 2L22 12L12 22L2 12Z')}"/></svg>
+        ${!bundled && offline.has(g.id) ? '<span class="badge">Disponible ✓</span>' : ""}</div>
+      <h3>${esc(g.shortName)}</h3>
+      <p>${esc(g.mapName)} · ${g.year}</p>
+      <p class="card-progress">${found} encontrados${g.total ? " de " + g.total : ""}</p>
+      <progress aria-label="Avance" value="${found}" max="${g.total || found || 1}"></progress>
+      </a>
+      <button class="star" aria-label="Favorito · ${esc(g.mapName)}" aria-pressed="${favorites.has(g.id)}" data-star="${g.id}">${favorites.has(g.id) ? "★" : "☆"}</button>
+      ${bundled ? "" : `<button class="btn" data-save="${g.id}">${offline.has(g.id) ? "Quitar descarga" : "Descargar" + (g.bytes ? " · " + (g.bytes/1e6).toFixed(2) + " MB" : "")}</button>`}
+    </article>`;
+  }
   async function showHome() {
     document.title = "GameMaps — Mapas interactivos gratis";
     $("#game-title").textContent = "";
     $("#mapview").hidden = true; $("#home").hidden = false;
+    const revision = ++renderId;
     const offline = await offlineSet();
-    $("#catalog").innerHTML = catalog.games.filter(g => !$("#saved-only").checked || offline.has(g.id)).map((g) => {
-      const found = Progress.count(g.id);
-      return `<article class="card" style="--accent:${g.accent}"><a href="#/g/${g.id}">
-        <div class="card-top"><span class="card-short">${esc(g.shortName)}</span>
-          ${offline.has(g.id) ? '<span class="badge">Disponible ✓</span>' : ""}</div>
-        <h3>${esc(g.name)}</h3>
-        <p>${esc(g.mapName)} · ${g.year}</p>
-        <p class="card-progress">${found} encontrados${g.total ? " de " + g.total : ""}</p>
-        <progress aria-label="Avance" value="${found}" max="${g.total || found || 1}"></progress>
-        <strong>Abrir mapa →</strong></a>
-        ${bundled ? "" : `<button class="btn" data-save="${g.id}">${offline.has(g.id) ? "Quitar descarga" : "Descargar" + (g.bytes ? " · " + (g.bytes/1e6).toFixed(2) + " MB" : "")}</button>`}
-      </article>`;
-    }).join("") || "<p>Aún no hay mapas descargados.</p>";
+    if (revision !== renderId) return;
+    const savedOnly = $("#saved-only").checked;
+    const q = normalize($("#home-search").value.trim());
+    const baseList = catalog.games.filter((g) =>
+      (!$("#favorites").checked || favorites.has(g.id)) &&
+      (!savedOnly || offline.has(g.id)) &&
+      (!q || normalize(`${g.name} ${g.shortName} ${g.mapName} ${g.group || ""}`).includes(q))
+    );
+
+    const future = $(".future");
+    let matches = 0;
+    for (const li of future.querySelectorAll("li")) {
+      li.hidden = !normalize(li.textContent).includes(q);
+      if (!li.hidden) matches++;
+    }
+    future.hidden = !matches || savedOnly || $("#favorites").checked;
+    future.open = !!q && !future.hidden;
+    const counts = new Map();
+    for (const g of baseList) {
+      const grp = g.group || "Otros";
+      counts.set(grp, (counts.get(grp) || 0) + 1);
+    }
+    if (activeGroup !== "Todos" && !counts.has(activeGroup)) activeGroup = "Todos";
+
+    const tabs = [["Todos", baseList.length], ...counts.entries()];
+    $("#home-tabs").innerHTML = tabs.map(([name, n]) =>
+      `<button class="tab-btn${activeGroup === name ? " active" : ""}" data-group="${esc(name)}" role="tab">${esc(name)} (${n})</button>`
+    ).join("");
+
+    const filtered = activeGroup === "Todos" ? baseList : baseList.filter((g) => (g.group || "Otros") === activeGroup);
+    const grouped = new Map();
+    for (const g of filtered) {
+      const grp = g.group || "Otros";
+      if (!grouped.has(grp)) grouped.set(grp, []);
+      grouped.get(grp).push(g);
+    }
+
+    $("#catalog").innerHTML = [...grouped.entries()].map(([grp, list]) =>
+      `<section class="group-section">
+        <h2 class="group-heading">${esc(grp)} <span>(${list.length})</span></h2>
+        <div class="catalog">${list.map((g) => cardHtml(g, offline)).join("")}</div>
+      </section>`
+    ).join("") || "<p class=\"hint\" style=\"text-align:center\">No se encontraron mapas con ese filtro.</p>";
   }
 
   // ---------- mapa ----------
@@ -93,6 +176,7 @@
     if (!entry) { location.hash = "#/"; return; }
     $("#home").hidden = true; $("#mapview").hidden = false; // visible antes de medir el mapa
     if (!game || game.id !== id) {
+      await Packs.load(id).catch(()=>toast("Almacenamiento del navegador no disponible"));
       let original;
       try { original = await getJSON(entry.path); } catch { location.hash = "#/"; return toast("Mapa no disponible. Conéctate y descárgalo primero."); }
       original._base = entry.path.replace(/game\.json$/, "");
@@ -100,8 +184,8 @@
       game = draft ? { ...draft, _base: original._base } : original;
       $("#draft-banner").hidden = !draft;
       prefs = Prefs.get(id);
-      if (prefs.v !== 2) delete prefs.view; // vistas guardadas con el sistema de coordenadas antiguo
-      prefs.v = 2;
+      if (prefs.v !== 3) delete prefs.view; // vistas guardadas con imágenes de otro tamaño
+      prefs.v = 3;
       if (!prefs.hidden) {
         // Mapas con miles de puntos: empieza mostrando solo algunas categorías
         prefs.hidden = game.markers.length > 800 ? game.categories.slice(6).map((c) => c.id) : [];
@@ -121,7 +205,34 @@
     return /^(https?:|data:|blob:)/.test(u) ? u : game._base + u;
   }
 
+  let detailLayer, detailUrl;
+  function clearDetail() {
+    detailLayer?.remove();
+    if (detailUrl) URL.revokeObjectURL(detailUrl);
+    detailLayer = detailUrl = null;
+    $("#detail-toggle").checked = false;
+    $("#detail-toggle").disabled = true;
+  }
+  $("#detail-toggle").onchange = e => {
+    if (e.target.checked) detailLayer.addTo(map);
+    else detailLayer.remove();
+  };
+  $("#detail-file").onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    e.target.value = "";
+    clearDetail();
+    detailUrl = URL.createObjectURL(file);
+    const layer = detailLayer = L.imageOverlay(detailUrl, [[-game.image.height,0],[0,game.image.width]]);
+    layer.once("error", () => {
+      if (layer === detailLayer) { clearDetail(); toast("No se pudo abrir la imagen"); }
+    });
+    $("#detail-toggle").disabled = false;
+    $("#detail-toggle").checked = true;
+    layer.addTo(map);
+  };
   function buildMap() {
+    clearDetail();
     document.documentElement.style.setProperty("--accent", game.accent || "#4cc9f0");
     $("#sample-banner").hidden = !game.sample;
     $("#image-banner").hidden = !game.needsImage || !!localImageUrl;
@@ -132,7 +243,7 @@
       map = L.map("map", { crs: L.CRS.Simple, minZoom: -8, maxZoom: 3, zoomSnap: 0.25, attributionControl: false, zoomControl: false });
       L.control.zoom({ position: "topright" }).addTo(map);
       map.on("click", onMapClick);
-      map.on("moveend", () => { prefs.view = { c: map.getCenter(), z: map.getZoom() }; Prefs.set(game.id, prefs); });
+      map.on("moveend", () => { prefs.view = { c: map.getCenter(), z: map.getZoom() }; Prefs.set(game.id, prefs); applyVisibility(); });
     }
     if (imageLayer) imageLayer.remove();
     const fitZ = map.getBoundsZoom(bounds);
@@ -140,30 +251,52 @@
     if (game.image.tiles && !localImageUrl) {
       // Imagen grande cortada en teselas con tools/teselas.mjs
       const levels = game.image.levels; // nivel levels-1 = resolución original
-      imageLayer = L.tileLayer(game._base + game.image.tiles, {
+      imageLayer = Packs.tiles(game._base + game.image.tiles, {
         tileSize: 256, noWrap: true, bounds,
-        minNativeZoom: -(levels - 1), maxNativeZoom: 0, zoomOffset: levels - 1, minZoom: -20, maxZoom: 3,
+        minNativeZoom: -(levels - 1), maxNativeZoom: 0, zoomOffset: levels - 1, minZoom: -20, maxZoom: 1,
       }).addTo(map);
-      map.setMaxZoom(2);
+      map.setMaxZoom(1); // hasta 2x sobre la resolución original: siempre nítido
+      // Teselas no publicadas (solo existen en tu PC): si falta la tesela raíz, muestra la cuadrícula.
+      // (Un fallo suelto de una tesela ya no tira todo el mapa)
+      const tilesLayer = imageLayer, probe = new Image();
+      probe.onerror = () => {
+        if (imageLayer !== tilesLayer) return;
+        map.removeLayer(tilesLayer);
+        imageLayer = L.imageOverlay(game._base + "map.svg", bounds).addTo(map).bringToBack();
+      };
+      if (!Packs.has()) probe.src = game._base + game.image.tiles.replace("{z}", "0").replace("{x}", "0").replace("{y}", "0");
     } else {
-      imageLayer = L.imageOverlay(imageUrl(), bounds).addTo(map);
+      imageLayer = L.imageOverlay(!localImageUrl && Packs.has() ? Packs.image() : imageUrl(), bounds).addTo(map);
       // Si la imagen del mapa no está publicada (p. ej. map.jpg solo en tu PC), usa la cuadrícula
       imageLayer.once("error", () => { if (!localImageUrl && game.image.url !== "map.svg") imageLayer.setUrl(game._base + "map.svg"); });
       map.setMaxZoom(Math.max(2, Math.ceil(fitZ) + 5));
     }
     map.setMaxBounds(bounds.pad(0.25));
-    if (prefs.view) map.setView(prefs.view.c, prefs.view.z);
+    // Solo recupera la vista guardada si sigue dentro del mapa
+    const v = prefs.view;
+    if (v && v.c && bounds.contains(v.c) && v.z >= map.getMinZoom() && v.z <= map.getMaxZoom()) map.setView(v.c, v.z);
     else map.fitBounds(bounds);
     renderMarkers();
     renderCategories();
     fillCatSelect();
   }
 
+  function catIconHtml(c) {
+    if (c.iconImg) {
+      if (c.iconImg.endsWith(".svg") && !c.iconImg.startsWith("icons/custom/")) {
+        return `<span class="icon-svg" style="--u:url('${esc(c.iconImg)}')"></span>`;
+      }
+      return `<img class="icon-img" src="${esc(c.iconImg)}" alt="" />`;
+    }
+    return `<span>${c.icon}</span>`;
+  }
+
   function iconFor(m, found) {
     const c = catOf(m.cat);
+    const cls = `pin${c.iconImg ? " has-img" : ""}${found ? " found" : ""}`;
     return L.divIcon({
       className: "",
-      html: `<div class="pin${found ? " found" : ""}" style="--c:${c.color}"><span>${c.icon}</span></div>`,
+      html: `<div class="${cls}" style="--c:${c.color}">${catIconHtml(c)}</div>`,
       iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14],
     });
   }
@@ -172,9 +305,10 @@
     const c = catOf(m.cat);
     const found = Progress.isFound(game.id, m.id);
     return `<div class="popup">
-      <div class="popup-cat" style="color:${c.color}">${c.icon} ${esc(c.name)}</div>
+      <div class="popup-cat" style="color:${c.color};--c:${c.color}">${catIconHtml(c)} ${esc(c.name)}</div>
       <h4>${esc(m.title)}</h4>
-      ${m.desc ? `<p>${esc(m.desc)}</p>` : ""}
+      <p>${esc(m.desc || c.name)}</p>
+      <p class="popup-coords">Coordenadas: X ${Math.round(m.x)} · Y ${Math.round(m.y)}</p>
       <label class="check"><input type="checkbox" data-found="${esc(m.id)}" ${found ? "checked" : ""}/> Encontrado</label>
       <div class="popup-actions">
         <button class="link" data-share="${esc(m.id)}">🔗 Copiar enlace</button>
@@ -184,20 +318,30 @@
       </div></div>`;
   }
 
-  function renderMarkers() {
-    Object.values(markerLayers).forEach((l) => l.remove());
-    markerLayers = {};
-    for (const m of game.markers) {
+  let markerPos = {}; // id -> L.LatLng
+
+  function ensureMarkerLayer(m) {
+    let lm = markerLayers[m.id];
+    if (!lm) {
       const found = Progress.isFound(game.id, m.id);
-      const lm = L.marker(toLatLng(m.x, m.y), { icon: iconFor(m, found), draggable: editor, title: m.title });
+      lm = L.marker(markerPos[m.id] || toLatLng(m.x, m.y), { icon: iconFor(m, found), draggable: editor, title: m.title });
       lm.bindPopup(() => popupHtml(m));
       lm.on("click", () => { if (mode === "calibrate") { lm.closePopup(); calibPickMarker(m); } });
       lm.on("dragend", () => {
         Object.assign(m, fromLatLng(lm.getLatLng()));
+        markerPos[m.id] = lm.getLatLng();
         saveDraft();
       });
       markerLayers[m.id] = lm;
     }
+    return lm;
+  }
+
+  function renderMarkers() {
+    Object.values(markerLayers).forEach((l) => l.remove());
+    markerLayers = {};
+    markerPos = {};
+    for (const m of game.markers) markerPos[m.id] = toLatLng(m.x, m.y);
     applyVisibility();
     updateProgress();
   }
@@ -207,33 +351,64 @@
     if (prefs.hideFound && Progress.isFound(game.id, m.id)) return false;
     return true;
   }
+
   function applyVisibility() {
+    if (!map || !game) return;
+    const vb = map.getBounds().pad(0.2);
+    const zoom = map.getZoom();
+    const cell = 28;
+    const useGrid = !editor && game.markers.length > 400;
+    const occupied = useGrid ? new Set() : null;
+    const show = new Set();
+
     for (const m of game.markers) {
-      const lm = markerLayers[m.id];
-      if (!lm) continue;
-      if (isVisible(m)) lm.addTo(map); else lm.remove();
+      if (!isVisible(m)) continue;
+      const ll = markerPos[m.id];
+      if (!ll || !vb.contains(ll)) continue;
+      if (occupied && zoom < 1) {
+        const pt = map.latLngToLayerPoint(ll);
+        const key = `${Math.floor(pt.x / cell)},${Math.floor(pt.y / cell)}`;
+        if (occupied.has(key)) continue;
+        occupied.add(key);
+      }
+      show.add(m.id);
+      if (show.size >= 450 && !editor) break;
+    }
+
+    for (const [id, lm] of Object.entries(markerLayers)) {
+      if (!show.has(id) && !lm.isPopupOpen()) lm.remove();
+    }
+    for (const m of game.markers) {
+      if (!show.has(m.id)) continue;
+      const lm = ensureMarkerLayer(m);
+      if (!map.hasLayer(lm)) lm.addTo(map);
     }
     $("#hide-found").checked = !!prefs.hideFound;
   }
 
   function updateProgress() {
-    const ids = new Set(game.markers.map((m) => m.id));
     const p = Progress.get(game.id);
-    const done = [...ids].filter((id) => p[id]?.f === 1).length;
-    $("#progress-text").textContent = `${done} / ${ids.size}`;
-    $("#progress-bar").style.width = ids.size ? `${(done / ids.size) * 100}%` : "0";
+    let done = 0;
+    for (const m of game.markers) if (p[m.id]?.f === 1) done++;
+    $("#progress-text").textContent = `${done} / ${game.markers.length}`;
+    $("#progress-bar").style.width = game.markers.length ? `${(done / game.markers.length) * 100}%` : "0";
     renderCategories();
   }
 
   function renderCategories() {
     const p = Progress.get(game.id);
+    const totals = new Map(), dones = new Map();
+    for (const m of game.markers) {
+      totals.set(m.cat, (totals.get(m.cat) || 0) + 1);
+      if (p[m.id]?.f === 1) dones.set(m.cat, (dones.get(m.cat) || 0) + 1);
+    }
     $("#categories").innerHTML = game.categories.map((c) => {
-      const ms = game.markers.filter((m) => m.cat === c.id);
-      const done = ms.filter((m) => p[m.id]?.f === 1).length;
+      const total = totals.get(c.id) || 0;
+      const done = dones.get(c.id) || 0;
       const on = !prefs.hidden.includes(c.id);
       return `<li class="${on ? "" : "off"}" data-cat="${esc(c.id)}" style="--c:${c.color}">
-        <span class="cat-icon">${c.icon}</span><span class="cat-name">${esc(c.name)}</span>
-        <span class="cat-count">${done}/${ms.length}</span></li>`;
+        <span class="cat-icon${c.iconImg ? " has-img" : ""}">${catIconHtml(c)}</span><span class="cat-name">${esc(c.name)}</span>
+        <span class="cat-count">${done}/${total}</span></li>`;
     }).join("");
   }
 
@@ -249,7 +424,7 @@
     const m = game.markers.find((x) => x.id === id);
     if (!m) return;
     if (prefs.hidden.includes(m.cat)) { prefs.hidden = prefs.hidden.filter((c) => c !== m.cat); applyVisibility(); renderCategories(); }
-    const lm = markerLayers[id];
+    const lm = ensureMarkerLayer(m);
     lm.addTo(map);
     map.setView(lm.getLatLng(), Math.max(map.getZoom(), 0));
     lm.openPopup();
@@ -272,7 +447,7 @@
     if (!q) { $("#search-results").innerHTML = ""; return; }
     const hits = game.markers.filter((m) => (m.title + " " + (m.desc || "")).toLowerCase().includes(q)).slice(0, 30);
     $("#search-results").innerHTML = hits.map((m) =>
-      `<button data-go="${esc(m.id)}">${catOf(m.cat).icon} ${esc(m.title)}</button>`).join("") || '<p class="hint">Sin resultados</p>';
+      `<button data-go="${esc(m.id)}" style="--c:${esc(catOf(m.cat).color)}">${catIconHtml(catOf(m.cat))} ${esc(m.title)}</button>`).join("") || '<p class="hint">Sin resultados</p>';
   });
   $("#search-results").addEventListener("click", (e) => {
     const b = e.target.closest("[data-go]"); if (b) focusMarker(b.dataset.go);
@@ -298,6 +473,7 @@
   });
 
   // ---------- herramientas ----------
+  $("#backup-now").onclick = () => $("#export-progress").click();
   $("#export-progress").onclick = () => {
     const all = {};
     for (const id of Progress.allGames()) all[id] = Progress.get(id);
@@ -320,46 +496,88 @@
 
   // ---------- sin conexión ----------
 
+  function mapFiles(entry, data) {
+    const base = entry.path.slice(0, -9);
+    const img = data.image;
+    const files = new Set(data.categories.map(c => c.iconImg).filter(Boolean));
+    if (img.tiles) {
+      for (let z = 0; z < img.levels; z++) {
+        const size = 256 * 2 ** (img.levels - 1 - z);
+        for (let x = 0; x < Math.ceil(img.width / size); x++)
+          for (let y = 0; y < Math.ceil(img.height / size); y++)
+            files.add(base + img.tiles.replace("{z}", z).replace("{x}", x).replace("{y}", y));
+      }
+    } else if (img.url) files.add(base + img.url);
+    else throw new Error("Falta la imagen del mapa");
+    return [...files];
+  }
+  const cacheName = id => "gm-map-" + id;
   async function offlineSet() {
     if (bundled) return new Set(catalog.games.map(g => g.id));
-    const set = new Set();
+    const set = new Set(await Packs.ids().catch(()=>[]));
+    if (location.protocol === "file:" || !window.caches) return set;
     try {
-      const c = await caches.open("gm-games");
-      for (const g of catalog.games) {
-        const res = await c.match(g.path);
-        if (!res) continue;
-        const url = (await res.json()).image.url;
-        if (url && await c.match(g.path.replace("game.json", url))) set.add(g.id);
-      }
+      const names = new Set(await caches.keys());
+      await Promise.all(catalog.games.map(async g => {
+        const name = names.has(cacheName(g.id)) ? cacheName(g.id) : "gm-games";
+        if (names.has(name) && await caches.match(g.path, {cacheName:name})) set.add(g.id);
+      }));
     } catch (err) { console.warn(err); }
     return set;
   }
   const pending = new Set();
   async function manageMap(id, button, allowRemove) {
     if (pending.has(id)) return;
-    if (!navigator.serviceWorker || !window.caches) return toast("Usa HTTPS o localhost para descargar mapas");
     const entry = catalog.games.find(g => g.id === id);
     const label = button.textContent;
     pending.add(id);
     button.disabled = true;
     button.textContent = "Preparando…";
     try {
-      const c = await caches.open("gm-games");
       if ((await offlineSet()).has(id)) {
         if (!allowRemove) return toast("Ya está disponible sin conexión");
         if (!confirm("¿Quitar la descarga de " + entry.mapName + "? Conservarás el avance de todas las partidas.")) return;
-        const img = (await (await c.match(entry.path)).json()).image.url;
-        await c.delete(entry.path);
-        await c.delete(entry.path.replace("game.json", img));
+        await Packs.remove(id);
+        if(game?.id===id) game=null;
+        if(location.protocol==="file:")return toast("Mapa eliminado. Progreso conservado.");
+        await caches.delete(cacheName(id));
+        const legacy = await caches.open("gm-games");
+        const old = await legacy.match(entry.path);
+        if (old) {
+          const img = (await old.json()).image.url;
+          if (img) await legacy.delete(entry.path.replace("game.json", img));
+          await legacy.delete(entry.path);
+        }
         toast("Descarga eliminada. Avance conservado.");
       } else {
         button.textContent = "Descargando…";
+        const pack = PACKAGES.find(p=>p.id===id);
+        if(pack){
+          const root=location.protocol==="file:" ? "https://alexdom104.github.io/GameMaps/" : "./";
+          const res=await fetch(root+"packs-v1/"+id+".zip").catch(()=>{throw Error("Sin conexión al paquete. Usa Importar mapas con el ZIP local.");});
+          if(!res.ok) throw Error("Paquete no publicado. Usa Importar mapas con el ZIP local.");
+          await Packs.save(await res.blob());
+          if(game?.id===id && !$("#home").hidden)game=null;
+          return toast("Mapa guardado sin conexión");
+        }
         await navigator.serviceWorker.register("sw.js");
         await Promise.race([navigator.serviceWorker.ready, new Promise((_, reject) =>
           setTimeout(() => reject(new Error("Modo sin conexión no disponible")), 20000))]);
-        const original = await getJSON(entry.path);
-        if (!original.image.url || original.image.tiles) throw new Error("Este mapa requiere conexión");
-        await c.addAll([entry.path, entry.path.replace("game.json", original.image.url)]);
+        const response = await fetch(entry.path, {cache:"no-cache"});
+        if (!response.ok) throw new Error("No se pudo leer el mapa");
+        const files = mapFiles(entry, await response.clone().json());
+        const name = cacheName(id);
+        const cache = await caches.open(name);
+        try {
+          for (let i = 0; i < files.length; i += 12) {
+            button.textContent = "Descargando " + Math.floor(i * 100 / files.length) + " %";
+            await cache.addAll(files.slice(i, i + 12));
+          }
+          await cache.put(entry.path, response);
+        } catch (error) {
+          await caches.delete(name);
+          throw error;
+        }
         toast("Mapa disponible sin conexión");
       }
     } catch (err) { toast("No se pudo completar la operación. " + err.message); }
@@ -370,7 +588,33 @@
       if (!$("#home").hidden) showHome();
     }
   }
+  $("#import-maps").onchange=async e=>{
+    const files=Array.from(e.target.files);
+    e.target.value="";
+    let count=0;
+    for(const file of files){
+      try { await Packs.save(file); count++; }
+      catch(err){ alert(file.name+" · "+err.message); }
+    }
+    if(!$("#home").hidden){game=null;showHome();}
+    toast("Mapas importados: "+count);
+  };
   $("#catalog").onclick = e => {
+    const link=e.target.closest(".card a");
+    if(link && (window.HTML_PORTABLE || location.hostname.endsWith(".github.io"))){
+      const button=link.closest(".card").querySelector("[data-save]");
+      if(button && !button.textContent.includes("Quitar")){
+        e.preventDefault();
+        button.click();
+        return;
+      }
+    }
+    const id = e.target.closest("[data-star]")?.dataset.star;
+    if (id) {
+      if (favorites.has(id)) favorites.delete(id); else favorites.add(id);
+      localStorage.setItem("gm-favorites", JSON.stringify([...favorites]));
+      return showHome();
+    }
     const button = e.target.closest("[data-save]");
     if (button) manageMap(button.dataset.save, button, true);
   };
@@ -475,11 +719,13 @@
     $("#credits").hidden = !s.length;
     if (!s.length) return;
     const sites = [...new Set(s.map((x) => x.site))];
-    $("#credits").innerHTML = `<summary>Datos: ${sites.map(esc).join(", ")} · CC BY-SA</summary>
-      <p class="hint">Ubicaciones de ${sites.map(esc).join(", ")}, con licencia
+    // Cada juego indica su licencia en game.license; los importados de wikis sin ese campo son CC BY-SA
+    const lic = game.license;
+    $("#credits").innerHTML = `<summary>Datos: ${sites.map(esc).join(", ")}${lic ? "" : " · CC BY-SA"}</summary>
+      ${lic ? `<p class="hint">${esc(lic)}</p>` : `<p class="hint">Ubicaciones de ${sites.map(esc).join(", ")}, con licencia
       <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.es" target="_blank" rel="noopener">CC BY-SA 3.0</a>.
-      Adaptadas (traducción y conversión de coordenadas). Estos datos se comparten con la misma licencia.</p>
-      <ul class="sources">${s.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a> <span class="hint">(${esc(x.date)})</span></li>`).join("")}</ul>`;
+      Adaptadas (traducción y conversión de coordenadas). Estos datos se comparten con la misma licencia.</p>`}
+      <ul class="sources">${s.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>${x.date ? ` <span class="hint">(${esc(x.date)})</span>` : ""}</li>`).join("")}</ul>`;
   }
   function openMarkerForm(m) {
     const f = $("#marker-form");

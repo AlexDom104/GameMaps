@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 6000 6000" width="6000" height="6000">
+<defs><pattern id="g" width="375" height="375" patternUnits="userSpaceOnUse"><path d="M375 0H0V375" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="3.125"/></pattern></defs>
+<rect width="6000" height="6000" fill="#14202b"/><rect width="6000" height="6000" fill="url(#g)"/>
+<rect width="6000" height="6000" fill="none" stroke="#4cc9f0" stroke-opacity=".4" stroke-width="33.25"/>
+<text x="3000" y="3000" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="133" fill="#fff" fill-opacity=".35">San Andreas: ubicaciones reales, falta la imagen del mapa</text>
+</svg>

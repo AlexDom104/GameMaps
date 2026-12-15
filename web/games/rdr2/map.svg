@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 22528 18432" width="22528" height="18432">
+<defs><pattern id="g" width="1408" height="1408" patternUnits="userSpaceOnUse"><path d="M1408 0H0V1408" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="11.733333333333333"/></pattern></defs>
+<rect width="22528" height="18432" fill="#14202b"/><rect width="22528" height="18432" fill="url(#g)"/>
+<rect width="22528" height="18432" fill="none" stroke="#4cc9f0" stroke-opacity=".4" stroke-width="125.25"/>
+<text x="11264" y="9216" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="501" fill="#fff" fill-opacity=".35">Modo historia: ubicaciones reales, falta la imagen del mapa</text>
+</svg>

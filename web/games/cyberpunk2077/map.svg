@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16380 16380" width="16380" height="16380">
+<defs><pattern id="g" width="1024" height="1024" patternUnits="userSpaceOnUse"><path d="M1024 0H0V1024" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="8.533333333333333"/></pattern></defs>
+<rect width="16380" height="16380" fill="#14202b"/><rect width="16380" height="16380" fill="url(#g)"/>
+<rect width="16380" height="16380" fill="none" stroke="#4cc9f0" stroke-opacity=".4" stroke-width="91"/>
+<text x="8190" y="8190" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="364" fill="#fff" fill-opacity=".35">Night City: ubicaciones reales, falta la imagen del mapa</text>
+</svg>

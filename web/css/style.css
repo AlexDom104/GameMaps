@@ -34,7 +34,16 @@ code { background: var(--panel2); padding: 1px 4px; border-radius: 4px; font-siz
 .hero { max-width: 760px; margin: 0 auto 28px; text-align: center; }
 .hero h1 { font-size: clamp(26px, 4vw, 40px); margin: 0 0 10px; }
 .hero p { color: var(--muted); font-size: 17px; }
-.catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; max-width: 1100px; margin: 0 auto; }
+.home-controls { margin-top: 18px; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+#home-search { max-width: 420px; width: 100%; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; }
+.home-tabs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.tab-btn { background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; font: inherit; font-size: 13px; cursor: pointer; transition: border-color .15s, color .15s, background .15s; }
+.tab-btn:hover { border-color: var(--accent); color: var(--text); }
+.tab-btn.active { background: var(--accent); color: #0b0f14; border-color: transparent; font-weight: 700; }
+.catalog-groups { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+.group-heading { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; font-size: 19px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.group-heading span { font-size: 13px; color: var(--muted); font-weight: 500; }
+.catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; max-width: 1120px; margin: 0 auto; }
 .card { display: block; text-decoration: none; background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 22%, var(--panel)), var(--panel));
   border: 1px solid var(--line); border-radius: 14px; padding: 18px; transition: transform .15s, border-color .15s; }
 .card:hover { transform: translateY(-3px); border-color: var(--accent); }
@@ -77,7 +86,14 @@ input[type=search], .marker-form input, .marker-form select, .marker-form textar
 .categories li { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; cursor: pointer; user-select: none; }
 .categories li:hover { background: var(--panel2); }
 .categories li.off { opacity: .4; }
-.cat-icon { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--c); font-size: 15px; }
+.cat-icon { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--c); font-size: 15px; flex-shrink: 0; }
+.cat-icon.has-img { background: transparent; border: none; }
+.cat-icon img { width: 24px; height: 24px; object-fit: contain; display: block; }
+.pin img { width: 22px; height: 22px; object-fit: contain; display: block; }
+.icon-svg { width: 16px; height: 16px; display: inline-block; background: var(--c);
+  -webkit-mask: var(--u) center / contain no-repeat; mask: var(--u) center / contain no-repeat; }
+.popup-cat .icon-svg, .search-results button .icon-svg { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
+.popup-cat img, .search-results button img { width: 14px; height: 14px; object-fit: contain; vertical-align: -2px; margin-right: 4px; }
 .cat-name { flex: 1; }
 .cat-count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .tools { border-top: 1px solid var(--line); padding: 10px 0; }
@@ -93,6 +109,7 @@ input[type=search], .marker-form input, .marker-form select, .marker-form textar
 /* marcadores */
 .pin { width: 30px; height: 30px; border-radius: 50%; background: var(--c); display: grid; place-items: center;
   border: 2px solid #fff; box-shadow: 0 2px 6px #0009; font-size: 15px; transition: transform .1s; }
+.pin.has-img { width: 28px; height: 28px; margin: 1px; background: #0f141c; border: 1.5px solid rgba(255,255,255,.85); border-radius: 7px; box-shadow: 0 2px 6px #000c; }
 .pin:hover { transform: scale(1.15); }
 .pin.found { filter: grayscale(1) brightness(.6); opacity: .65; }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--text); }
@@ -100,6 +117,7 @@ input[type=search], .marker-form input, .marker-form select, .marker-form textar
 .popup { min-width: 200px; }
 .popup h4 { margin: 2px 0 6px; font-size: 16px; }
 .popup p { margin: 0 0 8px; color: var(--muted); }
+.popup .popup-coords { font-size: 11px; opacity: .75; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
 .popup-cat { font-size: 12px; font-weight: 600; }
 .popup-actions { display: flex; gap: 12px; margin-top: 8px; font-size: 13px; }
 .leaflet-bar a { background: var(--panel); color: var(--text); border-color: var(--line); }
@@ -128,3 +146,29 @@ input[type=search], .marker-form input, .marker-form select, .marker-form textar
 .card progress {width:100%; height:8px; margin:8px 0 16px; accent-color:var(--accent)}
 .card strong {margin-top:auto; color:var(--accent)}
 .card button {width:100%}
+
+/* Biblioteca */
+.hero {max-width:1120px;text-align:left;margin-bottom:22px}
+.library-title,.library {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.library-title {justify-content:space-between}
+.library-title a {text-decoration:none}
+.hero h1 {font-size:30px;letter-spacing:-.03em;margin:0}
+.hero p {font-size:14px;margin:4px 0 16px}
+.library,.home-tabs {justify-content:flex-start}
+.hero .home-controls {align-items:flex-start;margin-top:16px}
+#home-search {max-width:none}
+.home-tabs {width:100%;flex-wrap:nowrap;overflow:auto;padding-bottom:6px}
+.tab-btn {white-space:nowrap}
+.catalog {gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr))}
+.card {position:relative;background:var(--panel);padding:16px;gap:12px}
+.card-top {padding-right:36px;color:color-mix(in srgb,var(--accent) 75%,white)}
+.card .star {position:absolute;right:9px;top:9px;background:none;border:0;width:42px;height:42px;font-size:23px;color:var(--muted);cursor:pointer}
+.card .star[aria-pressed=true],.card .star:hover {color:#ffd479}
+.card .card-progress {margin-top:auto;padding-top:16px;font-size:12px;color:var(--muted)}
+.card progress {height:5px;margin:6px 0 0}
+.card .btn {font-size:13px;padding:6px}
+
+.future {max-width:1120px;margin:28px auto;color:var(--muted)}
+.future ul {columns:220px;line-height:2}
+.future summary,.detail-map summary {cursor:pointer;color:var(--text)}
+.detail-map {margin:10px 0;font-size:13px}

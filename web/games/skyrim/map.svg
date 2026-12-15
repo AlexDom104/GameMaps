@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080">
+<defs><pattern id="g" width="120" height="120" patternUnits="userSpaceOnUse"><path d="M120 0H0V120" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="1"/></pattern></defs>
+<rect width="1920" height="1080" fill="#14202b"/><rect width="1920" height="1080" fill="url(#g)"/>
+<rect width="1920" height="1080" fill="none" stroke="#4cc9f0" stroke-opacity=".4" stroke-width="10.75"/>
+<text x="960" y="540" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="43" fill="#fff" fill-opacity=".35">Skyrim: ubicaciones reales, falta la imagen del mapa</text>
+</svg>

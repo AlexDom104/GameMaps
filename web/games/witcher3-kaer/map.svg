@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4096 5120" width="4096" height="5120">
+<defs><pattern id="g" width="320" height="320" patternUnits="userSpaceOnUse"><path d="M320 0H0V320" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="2.6666666666666665"/></pattern></defs>
+<rect width="4096" height="5120" fill="#14202b"/><rect width="4096" height="5120" fill="url(#g)"/>
+<rect width="4096" height="5120" fill="none" stroke="#4cc9f0" stroke-opacity=".4" stroke-width="28.5"/>
+<text x="2048" y="2560" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="114" fill="#fff" fill-opacity=".35">Kaer Morhen: ubicaciones reales, falta la imagen del mapa</text>
+</svg>
