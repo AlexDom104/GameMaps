@@ -1,6 +1,0 @@
-node_modules/
-desktop/dist/
-.claude/settings.local.json
-
-# Imágenes de mapas de los juegos: solo en tu PC (derechos de autor de sus estudios)
-web/games/*/map.jpg
